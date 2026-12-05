@@ -32,6 +32,10 @@ class WhoopError(RuntimeError):
     pass
 
 
+class WhoopAuthError(WhoopError):
+    """The WHOOP grant itself is gone (refresh or access token rejected)."""
+
+
 class WhoopClient:
     def __init__(self, settings: Settings, store: TokenStore) -> None:
         self._settings = settings
@@ -97,7 +101,7 @@ class WhoopClient:
             if fresh.refresh_token != tokens.refresh_token:
                 logger.info("Refresh token had been rotated on disk; retrying")
                 return await self._refresh_with(fresh)
-            raise WhoopError(
+            raise WhoopAuthError(
                 f"Refresh failed ({resp.status_code}): {resp.text}. "
                 "The stored refresh token is no longer accepted, so the grant "
                 "itself is gone — re-run the OAuth bootstrap at /oauth/start."
@@ -121,7 +125,7 @@ class WhoopClient:
             },
         )
         if resp.status_code != 200:
-            raise WhoopError(
+            raise WhoopAuthError(
                 f"Refresh failed ({resp.status_code}): {resp.text}. "
                 "Re-run the OAuth bootstrap at /oauth/start."
             )
@@ -154,6 +158,8 @@ class WhoopClient:
                 params=clean,
                 headers={"Authorization": f"Bearer {token}"},
             )
+        if resp.status_code == 401:
+            raise WhoopAuthError(f"WHOOP API error ({resp.status_code}): {resp.text}")
         if resp.status_code == 404:
             raise WhoopError(f"Not found: {path}")
         if resp.status_code >= 400:

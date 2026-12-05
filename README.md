@@ -120,8 +120,25 @@ Both then send you through GitHub to sign in.
 | `JWT_SIGNING_KEY` | Stable key for client tokens; unset means clients are signed out on restart |
 | `WHOOP_CLIENT_ID` / `WHOOP_CLIENT_SECRET` | WHOOP developer app credentials |
 | `SETUP_TOKEN` | Guards `/oauth/start` |
+| `HEALTH_TOKEN` | Guards `GET /health/auth`; unset disables the endpoint (503) |
 | `DATA_DIR` | Token store location (default `/data`) |
 | `HOST` / `PORT` | Bind address (default `0.0.0.0:8000`) |
+
+## Health check
+
+`GET /health/auth` tells you whether the WHOOP login still works, not just
+whether the process runs. Send the `X-Health-Token` header with the value of
+`HEALTH_TOKEN`:
+
+| Response | Meaning |
+|---|---|
+| `200` `auth_ok` | a cheap authenticated WHOOP call succeeded |
+| `503` `auth_expired` | WHOOP rejected the refresh token, or none is stored; re-run `/oauth/start` |
+| `503` `auth_error` | any other failure, or `HEALTH_TOKEN` is not set |
+| `401` | missing or wrong `X-Health-Token` |
+
+Bodies carry no tokens, account names or upstream error text. The upstream
+result is cached for 60 s, so polling cannot hammer WHOOP.
 
 ## Notes
 
