@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Guards the one-time /oauth/start bootstrap route.
     setup_token: str = Field(alias="SETUP_TOKEN")
 
+    # Shared secret for GET /health/auth. Unset means the endpoint answers 503
+    # to everyone: an unset token must fail closed, never open.
+    health_token: str | None = Field(default=None, alias="HEALTH_TOKEN")
+
     data_dir: Path = Field(default=Path("/data"), alias="DATA_DIR")
     host: str = Field(default="0.0.0.0", alias="HOST")
     port: int = Field(default=8000, alias="PORT")

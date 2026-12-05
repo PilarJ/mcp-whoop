@@ -7,7 +7,7 @@ import logging
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.github import GitHubProvider
 
-from . import oauth, tools
+from . import health, oauth, tools
 from .auth import GitHubAllowlistMiddleware
 from .client import WhoopClient
 from .settings import Settings, load_settings
@@ -42,6 +42,7 @@ def build_server(settings: Settings) -> FastMCP:
     client = WhoopClient(settings, TokenStore(settings.token_path))
     tools.register(mcp, client)
     oauth.register(mcp, client, settings)
+    health.register(mcp, client, settings)
     return mcp
 
 
