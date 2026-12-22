@@ -6,11 +6,16 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
-    "fastmcp>=3.4.5,<4",
+    # 3.4.9 is the first release that limits JWKS refreshes; before it, every
+    # token with an unknown key ID forced a request to the authorization server.
+    "fastmcp>=3.4.9,<4",
     "httpx>=0.28.1",
     "pydantic>=2.10.5",
     "pydantic-settings>=2.7.1",
 ]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "joserfc>=1.0"]
 
 [build-system]
 requires = ["hatchling"]
