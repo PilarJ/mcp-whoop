@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import logging
 
+import httpx
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.github import GitHubProvider
 
-from . import oauth, tools
+from . import external_auth, oauth, tools
 from .auth import GitHubAllowlistMiddleware
 from .client import WhoopClient
 from .settings import Settings, load_settings
@@ -16,15 +17,22 @@ from .tokens import TokenStore
 logger = logging.getLogger(__name__)
 
 
-def build_server(settings: Settings) -> FastMCP:
-    auth = GitHubProvider(
-        client_id=settings.github_client_id,
-        client_secret=settings.github_client_secret,
-        base_url=settings.base_url,
-        # Without a stable key, restarting the container invalidates every
-        # token FastMCP has issued and all clients must sign in again.
-        jwt_signing_key=settings.jwt_signing_key,
-    )
+def build_server(settings: Settings, http_client: httpx.AsyncClient | None = None) -> FastMCP:
+    if settings.auth_mode == "external":
+        auth = external_auth.build_auth(
+            settings.auth_issuer, settings.base_url, "whoop", http_client
+        )
+        allowlist = external_auth.SubjectAllowlistMiddleware(settings.allowed_subjects)
+    else:
+        auth = GitHubProvider(
+            client_id=settings.github_client_id,
+            client_secret=settings.github_client_secret,
+            base_url=settings.base_url,
+            # Without a stable key, restarting the container invalidates every
+            # token FastMCP has issued and all clients must sign in again.
+            jwt_signing_key=settings.jwt_signing_key,
+        )
+        allowlist = GitHubAllowlistMiddleware(settings.allowed_github_logins)
 
     mcp = FastMCP(
         name="whoop",
@@ -37,7 +45,7 @@ def build_server(settings: Settings) -> FastMCP:
         ),
         auth=auth,
     )
-    mcp.add_middleware(GitHubAllowlistMiddleware(settings.allowed_github_logins))
+    mcp.add_middleware(allowlist)
 
     client = WhoopClient(settings, TokenStore(settings.token_path))
     tools.register(mcp, client)
@@ -51,7 +59,7 @@ def main() -> None:
     )
     settings = load_settings()
 
-    if not settings.allowed_github_logins:
+    if settings.auth_mode == "proxy" and not settings.allowed_github_logins:
         # Fail loudly rather than serve health data to any GitHub account.
         raise SystemExit(
             "ALLOWED_GITHUB_LOGINS is empty. Set it to the GitHub logins that "
