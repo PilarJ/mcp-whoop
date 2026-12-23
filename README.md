@@ -140,7 +140,7 @@ Both then send you through GitHub to sign in.
 | `ALLOWED_SUBJECTS` | `external` only: comma-separated `github:<numeric id>` entries |
 | `JWT_SIGNING_KEY` | Stable key for client tokens; unset means clients are signed out on restart |
 | `WHOOP_CLIENT_ID` / `WHOOP_CLIENT_SECRET` | WHOOP developer app credentials |
-| `SETUP_TOKEN` | Guards `/oauth/start` |
+| `SETUP_TOKEN` | Guards `/oauth/start`; empty disables it |
 | `DATA_DIR` | Token store location (default `/data`) |
 | `HOST` / `PORT` | Bind address (default `0.0.0.0:8000`) |
 

@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     whoop_client_id: str = Field(alias="WHOOP_CLIENT_ID")
     whoop_client_secret: str = Field(alias="WHOOP_CLIENT_SECRET")
 
-    # Guards the one-time /oauth/start bootstrap route.
+    # Guards the one-time /oauth/start bootstrap route. Empty disables it.
     setup_token: str = Field(alias="SETUP_TOKEN")
 
     data_dir: Path = Field(default=Path("/data"), alias="DATA_DIR")
